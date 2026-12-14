@@ -11,9 +11,9 @@ description: Hitokoma の画面（Compose Multiplatform の Screen/Composable）
 ## 1. 前提（リポジトリの現状）
 
 - UI は `shared/src/commonMain` の Compose Multiplatform（`org.jetbrains.compose` 1.6.11）。
-- 使用ライブラリは `androidx.compose.material3`（バージョンカタログの `compose-material3`）。Material 2（`androidx.compose.material`）は使わない。
+- `shared` は `compose.material3`（Compose Multiplatform プラグイン 1.6.11 経由）を使う。Material 2（`androidx.compose.material`）は使わない。
 - 既存コードで使用済み: `MaterialTheme`, `Scaffold`, `NavigationBar`, `ModalBottomSheet`, `Button` / `OutlinedButton` / `TextButton`, `OutlinedTextField`。
-- 利用可能なコンポーネントは Compose Material3 `1.1.2` / Compose Multiplatform 1.6.11 が提供する範囲に限られる。新しい API を使う前に、その API が該当バージョンに存在するか確認する。存在しない場合は代替を提案し、断定しない。
+- 利用可能なコンポーネントは Compose Multiplatform 1.6.11 が提供する Material3 の範囲に限られる（`libs.versions.toml` の `compose-material3` はこれとは別系統で、`shared` からは参照されていない）。新しい API を使う前に、その API が存在するか確認する。存在しない場合は代替を提案し、断定しない。
 
 ## 2. 基本原則
 
@@ -101,5 +101,5 @@ description: Hitokoma の画面（Compose Multiplatform の Screen/Composable）
 - [ ] ロード/空/エラー/通常の状態を実装した
 - [ ] タッチターゲット 48dp 以上、`contentDescription` を付けた
 - [ ] `Scaffold` の `innerPadding` と `WindowInsets` を適用した
-- [ ] 使った API が Compose Material3 1.1.2 / CMP 1.6.11 に存在することを確認した
+- [ ] 使った API が CMP 1.6.11 の Material3 に存在することを確認した
 - [ ] 【要確認: 追加項目】
