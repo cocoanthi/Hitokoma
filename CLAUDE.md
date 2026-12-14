@@ -23,7 +23,7 @@ Hitokoma (jp.pinolab.hitokoma) は、Compose Multiplatformで構築されたKotl
 ./gradlew test --tests "jp.pinolab.hitokoma.SomeTest"  # 単一のテストクラスを実行
 ```
 
-現時点では専用のlint/ktlint/detekt設定はリポジトリに存在しません。`./gradlew build`は標準のAndroid/Kotlinコンパイラのチェックのみを行います。`commonTest`は`kotlin-test`にのみ依存しており、テストはまだ書かれていません。
+現時点では専用のlint/ktlint/detekt設定はリポジトリに存在しません。`./gradlew build`は標準のAndroid/Kotlinコンパイラのチェックのみを行います。`commonTest`は`kotlin-test`に依存しており、`feature/monthlyvideo`・`feature/gallery`・`core/time`のテストがあります。
 
 iOS側は、`iosApp/iosApp.xcodeproj`をXcodeで開くか、`./gradlew :shared:linkDebugFrameworkIosSimulatorArm64`でKMPフレームワークを直接ビルドしてください（実機/シミュレータやアーキテクチャに応じてターゲット名を調整）。
 
@@ -50,18 +50,34 @@ sharedモジュールは`shared/src/commonMain/kotlin/jp/pinolab/hitokoma/`配�
 
 ### expect/actualによるプラットフォームコード
 
-- `core/file/LocalImageStorage` — `expect class`で、Android向けの`actual`実装（`context.filesDir/photos/`へ書き込み）はありますが、**iOS向けの`actual`実装はまだありません**。実装を追加するまでiOSターゲットはコンパイルできません。
+`commonMain`で宣言された`expect`に対し、Android向けの`actual`は`shared/src/androidMain`に実装済みです。**iOS向けの`actual`実装はまだなく、`shared/src/iosMain`ディレクトリ自体が未作成です**。実装を追加するまでiOSターゲットはコンパイルできません。
 
-### 現時点で未完成の配線
+- `core/file/LocalImageStorage`（`expect class`）— 選択した画像を保存しパスを返す。Androidは`context.filesDir/photos/`へ書き込み。
+- `core/image/loadThumbnail` — サムネイル読み込み。
+- `core/video/VideoPlayer` / `rememberVideoSharer` / `FullScreenDialogEffect` — 動画の再生・共有・全画面表示。
+- `di/platformModule` — プラットフォーム固有の依存（`AppDatabase`・`LocalImageStorage`・`VideoEncoder`・`VideoStorage`）を提供するKoinモジュール。
+- `data/local/db/AppDatabaseConstructor` — `actual`はRoomコンパイラ（KSP）が自動生成する。
 
-現状、依存性注入(DI)の設定が一切ありません。`App.kt`は`koinViewModel()`/`koinInject()`を呼び出していますが、コードベースのどこにも`startKoin { ... }`の呼び出しやKoinの`module { }`定義が存在しません。また、`PhotoDao`/`PhotoEntity`は定義されているにもかかわらず、Roomの`@Database`/`RoomDatabase.Builder`クラスも存在しません。DIや永続化の配線に触れる作業では、これらがすでに存在するという前提を置かず、ゼロから追加する必要があります。これは現状アプリが起動時にクラッシュしている状態と一致します。
+### DIと永続化の配線
+
+- Koinのモジュール定義は`di/Modules.kt`（`sharedModules`）、起動用の`initKoin()`は`di/Koin.kt`にあります。Androidでは`HitokomaApplication`が`initKoin`を呼び出します。**iOS側からの`initKoin`呼び出しは未実装です**。
+- Roomの`@Database`は`data/local/db/AppDatabase.kt`（version = 1、エンティティは`PhotoEntity`）に定義されています。Android用のビルダーは`androidMain`の`AppDatabase.android.kt`にあります。
+- 月次動画機能（`feature/monthlyvideo`）はAndroidのWorkManager（`MonthlyVideoWorker`など、`androidMain`）と連携しています。
 
 ## 技術スタックに関する補足
 
 - Kotlin 2.0.0、Compose Multiplatform 1.6.11。対象プラットフォームはAndroid（`compileSdk`/`targetSdk` 35、`minSdk` 24）とiOS（x64/arm64/simulatorArm64、静的フレームワーク）。
 - 永続化: Room Multiplatform（アルファ版）+ バンドルされたSQLiteドライバ。RoomコンパイラにはKSPを使用。
-- DI: Koin（`koin-core`、`koin-compose`、`koin-compose-viewmodel`）— 詳細は上記「現時点で未完成の配線」を参照。
+- DI: Koin（`koin-core`、`koin-compose`、`koin-compose-viewmodel`）— 詳細は上記「DIと永続化の配線」を参照。
 - 画像選択: FileKit（`io.github.vinceglb:filekit-*`）をギャラリーピッカーとして使用（`PhotoSelectorScreen`から利用）。
 - 日付: ドメイン/データ/プレゼンテーション層全体で`kotlinx-datetime`（`LocalDate`、`Clock`）を使用。
 - 依存関係のバージョンは`gradle/libs.versions.toml`（バージョンカタログ）に集約されています。各モジュールの`build.gradle.kts`にバージョンを直書きするのではなく、こちらに追加してください。
 - 既存コードのUI文字列やコメントは日本語で書かれています。近くのコードを編集する際はこの慣習に合わせてください。
+
+## プロジェクトSkill
+
+`.claude/skills/`にコーディング規約・評価・画面設計のSkillテンプレがあります（`【要確認】`はチームで確定させる項目）。
+
+- `android-coding-standards` / `ios-coding-standards` — コーディング規約
+- `android-code-evaluation` / `ios-code-evaluation` — コード評価（観点別採点）
+- `compose-material-design` — Material Design 3に準拠した画面設計
