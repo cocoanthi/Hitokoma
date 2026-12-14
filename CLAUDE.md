@@ -8,7 +8,7 @@ Hitokoma (jp.pinolab.hitokoma) は、Compose Multiplatformで構築されたKotl
 
 - `shared/` — ドメイン/データ/プレゼンテーションロジックとCompose UIをすべて含み、プラットフォーム間で共有されるKMPモジュール。
 - `androidApp/` — 薄いAndroidアプリのシェル（`shared`の`App()`を呼び出す`MainActivity`のみ）。
-- `iosApp/` — `shared`フレームワークを組み込むXcodeプロジェクト（SwiftUI）。現時点ではデフォルトテンプレート（`ContentView`/`iOSApp.swift`）のままで、共有のCompose UIとはまだ接続されていません。
+- `iosApp/` — `shared`フレームワークを組み込むXcodeプロジェクト（SwiftUI）。`ContentView`が`shared`の`MainViewController`（Compose UI）を載せる薄いシェルです。
 
 ## よく使うコマンド
 
@@ -50,9 +50,9 @@ sharedモジュールは`shared/src/commonMain/kotlin/jp/pinolab/hitokoma/`配�
 
 ### expect/actualによるプラットフォームコード
 
-`commonMain`で宣言された`expect`に対し、Android向けの`actual`は`shared/src/androidMain`に実装済みです。**iOS向けの`actual`実装はまだなく、`shared/src/iosMain`ディレクトリ自体が未作成です**。実装を追加するまでiOSターゲットはコンパイルできません。
+`commonMain`で宣言された`expect`に対し、`actual`は`shared/src/androidMain`と`shared/src/iosMain`の両方に実装されています。**iosMainはLinux環境ではコンパイルできないため、Xcode（macOS）でのビルド確認が必要です**。
 
-- `core/file/LocalImageStorage`（`expect class`）— 選択した画像を保存しパスを返す。Androidは`context.filesDir/photos/`へ書き込み。
+- `core/file/LocalImageStorage`（`expect class`）— 選択した画像を保存しパスを返す。Androidは`context.filesDir/photos/`、iOSは`Application Support/photos/`へ書き込み。iOSはアプリ更新でコンテナのパスが変わるため、`IosPaths.resolve`で古い絶対パスを読み替える。
 - `core/image/loadThumbnail` — サムネイル読み込み。
 - `core/video/VideoPlayer` / `rememberVideoSharer` / `FullScreenDialogEffect` — 動画の再生・共有・全画面表示。
 - `di/platformModule` — プラットフォーム固有の依存（`AppDatabase`・`LocalImageStorage`・`VideoEncoder`・`VideoStorage`）を提供するKoinモジュール。
@@ -60,9 +60,9 @@ sharedモジュールは`shared/src/commonMain/kotlin/jp/pinolab/hitokoma/`配�
 
 ### DIと永続化の配線
 
-- Koinのモジュール定義は`di/Modules.kt`（`sharedModules`）、起動用の`initKoin()`は`di/Koin.kt`にあります。Androidでは`HitokomaApplication`が`initKoin`を呼び出します。**iOS側からの`initKoin`呼び出しは未実装です**。
+- Koinのモジュール定義は`di/Modules.kt`（`sharedModules`）、起動用の`initKoin()`は`di/Koin.kt`にあります。Androidでは`HitokomaApplication`が`initKoin`を呼び出します。iOSでは`iOSApp.init`から`startApp()`（`iosMain/MainViewController.kt`）経由で呼び出します。
 - Roomの`@Database`は`data/local/db/AppDatabase.kt`（version = 1、エンティティは`PhotoEntity`）に定義されています。Android用のビルダーは`androidMain`の`AppDatabase.android.kt`にあります。
-- 月次動画機能（`feature/monthlyvideo`）はAndroidのWorkManager（`MonthlyVideoWorker`など、`androidMain`）と連携しています。
+- 月次動画機能（`feature/monthlyvideo`）は、AndroidではWorkManager（`MonthlyVideoWorker`など、`androidMain`）、iOSではBGTaskScheduler＋フォアグラウンド復帰時の確認（`MonthlyVideoScheduler`、`iosMain`）と連携しています。動画の書き出しはAndroidがMedia3 Transformer、iOSがAVAssetWriterです。
 
 ## 技術スタックに関する補足
 

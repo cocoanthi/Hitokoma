@@ -6,12 +6,12 @@ description: Hitokoma の iOS 側（iosApp/ の Swift コード、および shar
 # iOS コーディング規約（Hitokoma）
 
 > テンプレートです。`【要確認】` の項目はチームで決めて埋めてください。
-> 現状の `iosApp/` はデフォルトテンプレート（`ContentView.swift` / `iOSApp.swift`）のままで、共有 Compose UI とは未接続です。
+> 現状の `iosApp/` は共有 Compose UI（`MainViewController`）を載せる薄い SwiftUI シェルです。UI とロジックは Kotlin 側にあります。
 
 ## 1. 適用範囲
 
 - `iosApp/` — SwiftUI のアプリシェル。`shared` フレームワークを組み込む。
-- `shared/src/iosMain` — `expect/actual` の iOS 実装（Kotlin）。現時点ではディレクトリ自体が未作成。Kotlin の書き方は `android-coding-standards` の共通部分に従う。
+- `shared/src/iosMain` — `expect/actual` の iOS 実装（Kotlin）。Kotlin の書き方は `android-coding-standards` の共通部分に従う。
 - 【要確認: UI を Compose Multiplatform で共有するか、SwiftUI で書くかの方針。本方針により以下 §4 の適用範囲が変わる】
 
 ## 2. 命名・フォーマット
